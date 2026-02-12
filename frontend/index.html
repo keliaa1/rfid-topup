@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>RFID Dashboard</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 50px;
+      color: #333;
+    }
+
+    h2 {
+      color: #007bff;
+    }
+
+    .card {
+      background: white;
+      padding: 30px 40px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+    }
+
+    input {
+      padding: 10px;
+      margin: 10px 0;
+      width: 80%;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px 20px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    #balance {
+      margin-top: 20px;
+      font-weight: bold;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Top Up Card</h2>
+    <input id="uid" placeholder="Card UID">
+    <input id="amount" type="number" placeholder="Amount">
+    <button onclick="topup()">Top Up</button>
+    <div id="balance">Waiting for updates...</div>
+  </div>
+
+<script>
+function topup() {
+  const uid = document.getElementById("uid").value.trim();
+  const amount = parseInt(document.getElementById("amount").value);
+
+  if (!uid || isNaN(amount) || amount <= 0) {
+    alert("Please enter a valid UID and amount!");
+    return;
+  }
+
+  console.log("Sending top-up:", { uid, amount });
+
+  fetch(`http://127.0.0.1:3000/topup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ uid, amount })
+  })
+  .then(res => res.json())
+  .then(data => {
+    console.log("Top-up response:", data);
+    alert(data.message);
+  })
+  .catch(err => {
+    console.error("Top-up error:", err);
+    alert("Error sending top-up");
+  });
+}
+
+// WebSocket for live balance updates
+const ws = new WebSocket(`ws://127.0.0.1:3000`);
+
+ws.onopen = () => console.log("WebSocket connected");
+ws.onerror = (err) => console.error("WebSocket error:", err);
+ws.onclose = () => console.log("WebSocket closed");
+
+ws.onmessage = (event) => {
+  console.log("WebSocket message received:", event.data);
+  const data = JSON.parse(event.data);
+  document.getElementById("balance").innerText =
+    `Card UID: ${data.uid} | New Balance: ${data.balance}`;
+};
+</script>
+</body>
+</html>
